@@ -53,6 +53,7 @@ async function createAlarm(){
 
 async function updateAlarm(){
   let url = "/api/alarms/update/" + props.id;
+  data.value.is_active = true;
   await PUT(url, data.value);
   close();
 }
