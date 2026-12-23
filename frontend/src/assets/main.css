@@ -28,6 +28,7 @@
 
 .button_description {
   float: left;
+  margin-right: 5px;
 }
 
 .hidden {
@@ -63,6 +64,14 @@
   background-color: aquamarine; 
   outline-style: solid; 
   outline-width: 1px;
+}
+
+.next-alarm-container {
+  background-color: blanchedalmond;
+  border-radius: 10px; 
+  border-style: solid;
+  margin:1%;
+  padding:1%;
 }
 
 #main {
