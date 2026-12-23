@@ -15,10 +15,18 @@ api = Api(app)
 ns = Namespace('')
 
 
-def ensure_device_exists(device):
-    existing_devices = mqtt_client.get_devices()
-    if device not in existing_devices:
-        abort(400, f"Requested device '{device}' does not seem to be paired")
+def ensure_hw_device_exists(device_address):
+    existing_device_adresses = mqtt_client.get_device_addresses()
+    if device_address not in existing_device_adresses:
+        abort(400, f"Requested device '{device_address}' does not seem to be paired")
+
+
+def ensure_sw_device_exists(device_name):
+    existing_devices = get_devices()
+    if device_name not in existing_devices:
+        abort(400, f"Requested device '{device_name}' does not seem to be configured")
+
+    ensure_hw_device_exists(existing_devices[device_name]["ieee_address"])
 
 
 @app.route("/time", methods=["GET"])
@@ -26,9 +34,72 @@ def get_time():
     return {"time": str(alarm.current_time())}
 
 
+def get_available_device_addresses():
+    return mqtt_client.get_device_addresses()
+    
+
 @app.route("/devices", methods=["GET"])
 def get_devices():
-    return {"devices": mqtt_client.get_devices()}
+    return database.get_devices()
+
+
+@app.route("/unassigned_devices", methods=["GET"])
+def get_unassigned_devices():
+    available_device_addresses = get_available_device_addresses()
+    assigned_devices = get_devices()
+    assigned_addresses = [device["ieee_address"] for device in assigned_devices.values()]
+
+    return [device_address for device_address in available_device_addresses if device_address not in assigned_addresses]
+
+
+@app.route("/devices/<device_name>", methods=["GET"])
+def get_device(device_name):
+    ensure_sw_device_exists(device_name)
+
+    devices = database.get("devices", {})
+
+
+    return devices[device_name]
+
+
+# TODO: Add API model. Make database better. Atomic.
+@app.route("/devices/<device_name>", methods=["PUT"])
+def update_device(device_name):
+    data = request.get_json()
+
+    device_address = data["ieee_address"]
+    ensure_hw_device_exists(device_address)
+
+    device_type = data.get("device_type")
+    
+    devices = database.get("devices", {})
+
+    if device_name in devices and devices[device_name]["ieee_address"] != device_address:
+        abort(400, "A device with that name already exists")
+
+    for name, device_data in devices.copy().items():
+        if name != device_name and device_data["ieee_address"] == device_address:
+            del devices[name]
+        
+    if device_name not in devices:
+        devices[device_name] = {}
+
+    devices[device_name]["ieee_address"] = device_address
+    devices[device_name]["type"] = device_type
+    database.update("devices", devices)
+
+    return {}
+
+
+@app.route("/devices/<device_name>", methods=["DELETE"])
+def delete_device(device_name):
+    ensure_sw_device_exists(device_name)
+
+    devices = database.get("devices", {})
+    del devices[device_name]
+    database.update("devices", devices)
+    
+    return {}
 
 
 action_params_model = api.model(
@@ -54,11 +125,13 @@ device_control_model = api.model(
     }, strict=True
 )
 
-@api.route("/devices/<device>")
+@api.route("/control/<device_name>")
 class ControlDevice(Resource):
     @api.expect(device_control_model, validate=True)
-    def put(self, device):
-        ensure_device_exists(device)
+    def put(self, device_name):
+
+        ensure_sw_device_exists(device_name)
+        device_address = database.get("devices")[device_name]["ieee_address"]
 
         data = request.get_json()
         action = data["action"]
@@ -66,10 +139,10 @@ class ControlDevice(Resource):
         if action == alarm.AlarmActions.GRADUAL_BRIGHTNESS:
             abort(400, "Device control does not support gradual_brightness")
 
-        while not alarm.do_action_on_device(action, params, device, None):
+        while not alarm.do_action_on_device(action, params, device_address, None):
             time.sleep(alarm.SLEEP_TIME)
     
-        return {}, 200
+        return {}
 
 
 @app.get("/alarms")
@@ -120,7 +193,7 @@ def delete_alarm(id):
     # If an alarm is already active, this will not turn it off
     del alarms[id]
     database.update("alarms", alarms)
-    return {}, 200
+    return {}
 
 
 weekday_field_model = api.model(
@@ -185,7 +258,7 @@ class AlarmEdit(Resource):
 
         existing_alarms[alarm_id] |= alarm_data
         database.update("alarms", existing_alarms)
-        return {}, 200
+        return {}
 
 
 @api.route("/alarms/create")
@@ -193,10 +266,7 @@ class AlarmCreation(Resource):
     @api.expect(new_alarm_model, validate=True)
     def post(self):
         data = request.get_json()
-        if "device" not in data or not isinstance(data["device"], str):
-            abort(400, "To create an alarm, a device must be supplied")
-
-        ensure_device_exists(data["device"])
+        ensure_sw_device_exists(data["device"])
 
         existing_alarms = database.get("alarms")
         new_alarm = alarm.create_alarm(data)

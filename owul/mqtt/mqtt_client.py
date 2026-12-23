@@ -28,7 +28,7 @@ def get_health() -> dict:
     return health
 
 
-def get_devices() -> list[str]:
+def get_device_addresses() -> list[str]:
     if MOCK_ZIGBEE:
         return ["test_device_1", "test_device_2"]
     msg = subscribe.simple("zigbee2mqtt/bridge/devices", hostname=hostname, port=port)

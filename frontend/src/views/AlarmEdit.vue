@@ -67,7 +67,7 @@ function close() {
 
 <template>
   <div v-if="!loading" class="alarm-edit">
-    <h1 v-if="props.id != null">Edit an alarm:</h1>
+    <h1 v-if="props.id != null">Edit alarm:</h1>
     <h1 v-else>Create an alarm:</h1>
 
     <div>

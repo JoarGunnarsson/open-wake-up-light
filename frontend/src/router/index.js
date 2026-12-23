@@ -1,9 +1,11 @@
 import { createRouter, createWebHistory } from 'vue-router'
-import HomeView from "../views/HomeView.vue"
-import ControlView from "../views/ControlView.vue"
-import AlarmView from "../views/AlarmView.vue"
-import AlarmEdit from "../views/AlarmEdit.vue"
-import NotFound from "../views/NotFound.vue"
+import HomeView from "@/views/HomeView.vue"
+import ControlView from "@/views/ControlView.vue"
+import AlarmView from "@/views/AlarmView.vue"
+import AlarmEdit from "@/views/AlarmEdit.vue"
+import NotFound from "@/views/NotFound.vue"
+import DeviceView from '@/views/DeviceView.vue'
+import DeviceEdit from '@/views/DeviceEdit.vue'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -12,6 +14,23 @@ const router = createRouter({
       path: '/',
       name: 'home',
       component: HomeView,
+    },
+    { 
+      path: '/devices',
+      name: 'devices',
+      component: DeviceView,
+    },
+    { 
+      path: '/devices/add',
+      name: 'devicesAdd',
+      component: DeviceEdit,
+      props: {"name": null},
+    },
+    { 
+      path: '/devices/edit/:name',
+      name: 'devicesEdit',
+      component: DeviceEdit,
+      props: true,
     },
     {
       path: '/control',

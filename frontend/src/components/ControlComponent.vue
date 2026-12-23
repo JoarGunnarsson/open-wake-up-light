@@ -36,11 +36,12 @@ if (props.minutes_before){
 }
 
 async function getDevices(){
-  let resp = await GET("/api/devices");
-  devices.value = resp.devices;
-  if (selectedDevice.value == null){
-    selectedDevice.value = devices.value[0];
-  }
+  devices.value = await GET("/api/devices");
+  let configuredDeviceNames =  Object.keys(devices.value)
+
+  if (selectedDevice.value == null && configuredDeviceNames.length > 0){
+    selectedDevice.value = configuredDeviceNames[0];
+  }  
 }
 
 getDevices();
@@ -52,6 +53,7 @@ function emitDefaults(){
   emit('edit-params', params);
   emit('edit-minutes_before', minutes_before);
 }
+
 emitDefaults()
 
 watch(selectedAction, (newAction) => {
@@ -85,7 +87,7 @@ watch(selectedAction, (newAction) => {
   <div>
     <div class="button_description">Device:</div>
     <select class="deviceSelection" v-model="selectedDevice" @change="$emit('select-device', selectedDevice)">
-      <option v-for="device in devices" :key="device">{{device}}</option>
+      <option v-for="deviceData, key in devices" :key="key">{{key}}</option>
     </select>
   </div>
   <div>

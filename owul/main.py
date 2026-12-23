@@ -5,6 +5,7 @@ from owul.api.api import app
 
 import threading
 import time
+import os
 
 
 def update_alarms(alarms: dict):
@@ -34,11 +35,16 @@ def run_alarms():
 
 
 def main():
-    devices = mqtt_client.get_devices()
-    print(f"Found the following paired devices: {devices}")
+    devices = mqtt_client.get_device_addresses()
+    print(f"Found the following paired devices: {devices}", flush=True)
 
     alarm_thread = threading.Thread(target=run_alarms, daemon=True)
     alarm_thread.start()
 
-    app.run(host="0.0.0.0", port=9000)
+    debug_mode = os.getenv("HOT_RELOAD") in ("true", "1")
 
+    app.run(host="0.0.0.0", port=9000, debug=debug_mode)
+
+
+if __name__ == "__main__":
+    main()

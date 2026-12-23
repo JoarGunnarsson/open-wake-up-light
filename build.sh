@@ -10,7 +10,8 @@ show_help(){
     echo "options:"
     echo "  -h, --help              show this message and exit"
     echo "  --venv                  install the project in 'editable mode' in the virtual environment"
-    echo "  --docker                build the project docker container"
+    echo "  --docker                build the project docker container(s)"
+    echo "  --dev                   build the project docker container in developement mode"
     echo ""
 }
 
@@ -23,11 +24,15 @@ build_repo(){
 }
 
 build_app_container(){
-    docker build -t "open-wake-up-light" .
+    docker build -t open-wake-up-light .
+}
+
+build_dev_container(){
+    docker build -t open-wake-up-light -f Dockerfile.dev .
 }
 
 build_nginx_container(){
-    docker build -t "reverse-proxy" -f Dockerfile.nginx .
+    docker build -t reverse-proxy -f Dockerfile.nginx .
 }
 
 ensure_venv_exists(){
@@ -48,6 +53,7 @@ cd $PROJECT_DIR
 
 venv_flag=false
 docker_flag=false
+dev_flag=false
 while test "$#" -gt 0; do
     case "$1" in 
         -h|--help)
@@ -59,6 +65,9 @@ while test "$#" -gt 0; do
             ;;
         --docker)
             docker_flag=true
+            ;;
+        --dev)
+            dev_flag=true
             ;;
         *)
             echo "Unknown option '$1'"
@@ -81,4 +90,8 @@ if test "$docker_flag" = true; then
     build_repo
     build_app_container
     build_nginx_container
+fi
+
+if test "$dev_flag" = true; then
+   build_dev_container
 fi

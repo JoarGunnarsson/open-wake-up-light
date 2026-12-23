@@ -2,8 +2,9 @@
 import { ref } from 'vue'
 import { useRouter} from 'vue-router';
 import { GET, PUT, DELETE } from "@/request.js"
-import { formatDatetime } from "../utils.js"
+import { formatDatetime } from "@/utils.js"
 import WeekdayPicker from '@/components/WeekdayPicker.vue';
+import NextAlarmComponent from '@/components/NextAlarmComponent.vue';
 const router = useRouter();
 
 const alarms = ref({});
