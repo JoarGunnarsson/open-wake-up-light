@@ -1,0 +1,6 @@
+FROM open-wake-up-light:latest
+
+COPY owul /app/owul
+COPY pyproject.toml /app/
+
+RUN pip install -e .

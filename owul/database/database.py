@@ -30,6 +30,9 @@ class JSONDatabase:
     def get(self, key: str, default=None):
         return self.db.get(key, default)
 
+    def get_devices(self):
+        return self.get("devices", {})
+    
 
 PROJECT_DIR = pathlib.Path(__file__).parent
 DATABASE_PATH = PROJECT_DIR / "database.json"

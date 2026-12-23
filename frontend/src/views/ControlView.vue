@@ -10,7 +10,7 @@ const data = ref({
   });
 
 async function controlDevice(){
-  let url = "/api/devices/" + data.value.device;
+  let url = "/api/control/" + data.value.device;
   
   var body = {
     action: data.value.action,

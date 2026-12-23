@@ -7,8 +7,10 @@ services:
       - local-network
     environment:
       - MOCK_ZIGBEE=$MOCK_ZIGBEE
+      - HOT_RELOAD=true
     volumes:
       - /etc/localtime:/etc/localtime:ro
+      - ../owul/:/app/owul
 
   nginx:
     image: reverse-proxy

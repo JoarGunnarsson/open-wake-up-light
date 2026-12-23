@@ -1,4 +1,5 @@
 from owul.mqtt import mqtt_client
+from owul.database.database import database
 
 import datetime
 import uuid
@@ -111,7 +112,6 @@ def _handle_action_gradual_brightness(params, device: str, percent: float | None
         _handle_action_state({"state": mqtt_client.LightStates.OFF}, device)
         return
 
-    print("ahhh", current_brightness, flush=True)
     mqtt_client.set_device_brightness(device, current_brightness)
     return current_brightness >= stop_brightness
 
@@ -145,11 +145,13 @@ def tick(alarm: dict):
     else:
         percent = (current_time() - time_for_first_action).total_seconds() / (60 * minutes_before)
 
-    print(f"percent: {percent}", flush=True)
     if percent > 1:
         print("Larger than 100 percent!... Current time is probably after next_activation...")
-        
-    is_finished = do_action_on_device(alarm["action"], alarm["params"], alarm["device"], percent)
+
+    devices = database.get_devices()
+    device_address = devices[alarm["device"]]["ieee_address"]
+
+    is_finished = do_action_on_device(alarm["action"], alarm["params"], device_address, percent)
     print(f"Result from device: {is_finished}", flush=True)
 
     if is_finished:
