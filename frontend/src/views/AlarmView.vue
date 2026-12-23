@@ -42,6 +42,7 @@ populate();
 
 <template>
   <h1>Alarms:</h1>
+  <NextAlarmComponent/>
   <button @click="router.push('/alarms/create')">Create Alarm</button>
   <div v-if="!loading">
     <div v-for="(value, key) in alarms" class="alarm-container">
