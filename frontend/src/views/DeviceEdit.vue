@@ -72,12 +72,6 @@ function close() {
   <div v-if="!loading" class="alarm-edit">
     <h1 v-if="editMode">Edit device:</h1>
     <h1 v-else>Add a device:</h1>
-    <div>
-      Name: {{ chosenDevice }}
-    </div>
-    <div>
-      Address: {{ data.ieee_address }}
-    </div>
 
     <div>
       <div class="button_description">Name:</div> <input v-model="chosenDevice" type="text"/>
@@ -91,7 +85,6 @@ function close() {
           <option v-for="deviceAddress in unassignedDevices" :key="deviceAddress"> {{ deviceAddress }}</option>
         </select>
        </div>
-      
     </div>
 
     <button v-if="editMode" @click="updateDevice(chosenDevice)">Save</button>
