@@ -58,6 +58,19 @@ function makeTimestampReadable(timestamp){
 }
 
 
+function sleep(seconds) {
+  const milliseconds = seconds * 1000;
+  return new Promise(resolve => setTimeout(resolve, milliseconds));
+}
+
+
+async function keepUpdatingNextAlarmText(){
+  while(true){
+    await sleep(10);
+    await getNextAlarm(); 
+  }
+}
+
 const loading = ref(true);
 
 async function populate(){
@@ -65,13 +78,9 @@ async function populate(){
     return;
   }
   await getNextAlarm();
-  try {
-    loading.value = false;
-  }
-  catch {
-    console.log("Failed to fetch next alarm");
-  }
-  
+  loading.value = false;
+
+  keepUpdatingNextAlarmText();
 }
 
 populate();
@@ -79,20 +88,18 @@ populate();
 </script>
 
 <template>
-    <div class="next-alarm-container"> 
-        <div v-if="!loading">
-            <div v-if="alarmDatetime==null || timeLeft == null">
-                <h1>
-                    No alarms set
-                </h1>
-            </div>
-            
-            <div v-else>
-                <h2>Next alarm in:</h2>
-                {{  makeTimestampReadable(timeLeft) }}
-                <h2>At:</h2>
-                {{ formatDatetime(alarmDatetime) }}
-            </div>
-        </div>
-    </div>
+    <div v-if="!loading" class="next-alarm-container"> 
+          <div v-if="alarmDatetime==null || timeLeft == null">
+              <h1>
+                  No alarms set
+              </h1>
+          </div>
+          
+          <div v-else>
+              <h2>Next alarm in:</h2>
+              {{  makeTimestampReadable(timeLeft) }}
+              <h2>At:</h2>
+              {{ formatDatetime(alarmDatetime) }}
+          </div>
+      </div>
 </template>
