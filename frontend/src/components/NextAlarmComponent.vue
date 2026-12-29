@@ -88,7 +88,7 @@ populate();
 </script>
 
 <template>
-    <div v-if="!loading" class="next-alarm-container"> 
+    <div v-if="!loading" class="next-alarm-container large-border-container"> 
           <div v-if="alarmDatetime==null || timeLeft == null">
               <h1>
                   No alarms set

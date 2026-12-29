@@ -38,7 +38,12 @@ populate();
         <div class="button_description"> Name: </div> <div> {{ key }} </div>
       </div>
       <div>
-        <div class="button_description"> IEEE Address: </div> <div> {{ value.ieee_address }} </div>
+        <div class="button_description"> IEEE Address(es): </div>
+        <div v-for="deviceAddress in value.ieee_addresses.sort()" class="horizontal-container-element"> 
+          <div class="vertical-container-element">
+            {{ deviceAddress}} 
+          </div>
+        </div>
       </div>
       <div v-if="value.type != null">
         <div class="button_description"> Device type: </div> <div> {{ value.type }} </div>

@@ -26,7 +26,8 @@ def ensure_sw_device_exists(device_name):
     if device_name not in existing_devices:
         abort(400, f"Requested device '{device_name}' does not seem to be configured")
 
-    ensure_hw_device_exists(existing_devices[device_name]["ieee_address"])
+    for device_address in existing_devices[device_name]["ieee_addresses"]:
+        ensure_hw_device_exists(device_address)
 
 
 @app.route("/time", methods=["GET"])
@@ -43,13 +44,9 @@ def get_devices():
     return database.get_devices()
 
 
-@app.route("/unassigned_devices", methods=["GET"])
+@app.route("/available_device_addresses", methods=["GET"])
 def get_unassigned_devices():
-    available_device_addresses = get_available_device_addresses()
-    assigned_devices = get_devices()
-    assigned_addresses = [device["ieee_address"] for device in assigned_devices.values()]
-
-    return [device_address for device_address in available_device_addresses if device_address not in assigned_addresses]
+    return  get_available_device_addresses()
 
 
 @app.route("/devices/<device_name>", methods=["GET"])
@@ -62,37 +59,55 @@ def get_device(device_name):
     return devices[device_name]
 
 
-# TODO: Add API model. Make database better. Atomic.
-@app.route("/devices/<device_name>", methods=["PUT"])
-def update_device(device_name):
-    data = request.get_json()
-
-    device_address = data["ieee_address"]
-    ensure_hw_device_exists(device_address)
+def update_device_common(data, devices, device_name):
+    device_addresses = data["ieee_addresses"]
+    for address in device_addresses:
+        ensure_hw_device_exists(address)
 
     device_type = data.get("device_type")
-    
-    devices = database.get("devices", {})
 
-    if device_name in devices and devices[device_name]["ieee_address"] != device_address:
-        abort(400, "A device with that name already exists")
-
-    for name, device_data in devices.copy().items():
-        if name != device_name and device_data["ieee_address"] == device_address:
-            del devices[name]
-        
-    if device_name not in devices:
-        devices[device_name] = {}
-
-    devices[device_name]["ieee_address"] = device_address
+    devices[device_name]["ieee_addresses"] = device_addresses
     devices[device_name]["type"] = device_type
     database.update("devices", devices)
 
     return {}
 
 
+@app.route("/devices/<device_name>", methods=["PUT"])
+def update_device(device_name):
+    devices = database.get("devices", {})
+    if device_name not in devices:
+        abort(400, f"Device '{device_name}' does not exist")
+
+    data = request.get_json()
+    update_device_common(data, devices, device_name)
+
+    return {}
+
+
+@app.route("/devices/create", methods=["POST"])
+def create_device():
+    data = request.get_json()
+    device_name = data["device_name"]
+
+    devices = database.get("devices", {})
+    if device_name in devices:
+        abort(400, f"Device '{device_name}' already exists")
+    
+    devices[device_name] = {}
+        
+    update_device_common(data, devices, device_name)
+
+    return {}
+
+
 @app.route("/devices/<device_name>", methods=["DELETE"])
 def delete_device(device_name):
+    alarms = database.get("alarms")
+    for alarm in alarms.values():
+        if device_name == alarm["device"]:
+            abort(400, "Cannot delete a device that is used by one or more alarms")
+
     ensure_sw_device_exists(device_name)
 
     devices = database.get("devices", {})
@@ -131,7 +146,7 @@ class ControlDevice(Resource):
     def put(self, device_name):
 
         ensure_sw_device_exists(device_name)
-        device_address = database.get("devices")[device_name]["ieee_address"]
+        device_addresses = database.get("devices")[device_name]["ieee_addresses"]
 
         data = request.get_json()
         action = data["action"]
@@ -139,7 +154,7 @@ class ControlDevice(Resource):
         if action == alarm.AlarmActions.GRADUAL_BRIGHTNESS:
             abort(400, "Device control does not support gradual_brightness")
 
-        while not alarm.do_action_on_device(action, params, device_address, None):
+        while not alarm.do_action_on_device(action, params, device_addresses, None):
             time.sleep(alarm.SLEEP_TIME)
     
         return {}

@@ -54,9 +54,23 @@
   margin: 1%;
 }
 
+.vertical-container-element {
+  margin-bottom: 10px;
+}
+
+.horizontal-container-element {
+  margin-right: 10px;
+  display: inline-block;
+}
+
+.horizontal-container {
+  display: flex;
+  align-items: center;
+}
 
 .alarm-edit {
   background-color: aquamarine;
+  padding: 10px;
 }
 
 .alarm-container {
@@ -68,10 +82,19 @@
 
 .next-alarm-container {
   background-color: blanchedalmond;
-  border-radius: 10px; 
-  border-style: solid;
   margin:1%;
   padding:1%;
+}
+
+.large-border-container {
+  border-style: solid;
+  border-radius: 10px; 
+}
+
+.small-border-container {
+  border-style: solid;
+  border-radius: 5px; 
+  border-width: 1px;
 }
 
 #main {

@@ -34,18 +34,18 @@ def next_datetime(current: datetime.datetime, time: str, weekdays: list[int] | N
     return new_datetime
 
 
-def do_action_on_device(action: str, params: dict, device: str, percent: float | None = None) -> bool:
+def do_action_on_device(action: str, params: dict, devices: list[str], percent: float | None = None) -> bool:
     try:
         if action == AlarmActions.STATE:
-            _handle_action_state(params, device)
+            _handle_action_state(params, devices)
             return True
 
         elif action == AlarmActions.BRIGHTNESS:
-            _handle_action_brightness(params, device)
+            _handle_action_brightness(params, devices)
             return True
 
         elif action == AlarmActions.GRADUAL_BRIGHTNESS:
-            return _handle_action_gradual_brightness(params, device, percent)
+            return _handle_action_gradual_brightness(params, devices, percent)
             # TODO: This should perform a single brightness update, and return 
             # True only if it has been completed.
 
@@ -63,37 +63,39 @@ def _ensure_params_exist(params: dict, required_params: list[str]):
             raise ValueError(f"Required parameter '{param} was missing")
 
         
-def _handle_action_state(params: dict, device: str):
+def _handle_action_state(params: dict, devices: list[str]):
     required_params = ["state"]
     _ensure_params_exist(params, required_params)
     
     state = params["state"]
-    if state == mqtt_client.LightStates.ON:
-        mqtt_client.power_on_device(device)
+    for device in devices:
+        if state == mqtt_client.LightStates.ON:
+            mqtt_client.power_on_device(device)
 
-    elif state == mqtt_client.LightStates.OFF:
-        mqtt_client.power_off_device(device)
+        elif state == mqtt_client.LightStates.OFF:
+            mqtt_client.power_off_device(device)
 
-    elif state == mqtt_client.LightStates.TOGGLE:
-        mqtt_client.toggle_device(device)
+        elif state == mqtt_client.LightStates.TOGGLE:
+            mqtt_client.toggle_device(device)
 
-    else:
-        raise ValueError(f"Invalid desired state '{state}")
+        else:
+            raise ValueError(f"Invalid desired state '{state}")
 
 
-def _handle_action_brightness(params: dict, device: str):
+def _handle_action_brightness(params: dict, devices: list[str]):
     required_params = ["brightness"]
     _ensure_params_exist(params, required_params)
 
     brightness = round(params["brightness"])
     if brightness == 0:
-        _handle_action_state({"state": mqtt_client.LightStates.OFF}, device)
+        _handle_action_state({"state": mqtt_client.LightStates.OFF}, devices)
         return
     
-    mqtt_client.set_device_brightness(device, brightness)
+    for device in devices:
+        mqtt_client.set_device_brightness(device, brightness)
 
 
-def _handle_action_gradual_brightness(params, device: str, percent: float | None):
+def _handle_action_gradual_brightness(params, devices: list[str], percent: float | None):
     required_params = ["start_brightness", "stop_brightness"]
     _ensure_params_exist(params, required_params)
 
@@ -109,10 +111,11 @@ def _handle_action_gradual_brightness(params, device: str, percent: float | None
     current_brightness = round(min(stop_brightness, current_brightness))
 
     if current_brightness == 0:
-        _handle_action_state({"state": mqtt_client.LightStates.OFF}, device)
+        _handle_action_state({"state": mqtt_client.LightStates.OFF}, devices)
         return
 
-    mqtt_client.set_device_brightness(device, current_brightness)
+    for device in devices:
+        mqtt_client.set_device_brightness(devices, current_brightness)
     return current_brightness >= stop_brightness
 
 
@@ -149,9 +152,9 @@ def tick(alarm: dict):
         print("Larger than 100 percent!... Current time is probably after next_activation...")
 
     devices = database.get_devices()
-    device_address = devices[alarm["device"]]["ieee_address"]
+    device_addresses = devices[alarm["device"]]["ieee_addresses"]
 
-    is_finished = do_action_on_device(alarm["action"], alarm["params"], device_address, percent)
+    is_finished = do_action_on_device(alarm["action"], alarm["params"], device_addresses, percent)
     print(f"Result from device: {is_finished}", flush=True)
 
     if is_finished:
