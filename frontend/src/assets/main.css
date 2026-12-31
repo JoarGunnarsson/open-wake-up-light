@@ -56,6 +56,7 @@
 
 .vertical-container-element {
   margin-bottom: 10px;
+  display: flex;
 }
 
 .horizontal-container-element {
