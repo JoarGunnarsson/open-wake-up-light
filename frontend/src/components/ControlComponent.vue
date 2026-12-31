@@ -4,17 +4,17 @@
 import { ref, watch } from 'vue'
 import { GET } from "../request.js"
 
-const props = defineProps(["device", "action", "params", "minutes_before"]);
-const emit = defineEmits(['select-device', 'select-action', 'edit-params', 'edit-minutes_before']);
+const props = defineProps(["device_group_id", "action", "params", "minutes_before"]);
+const emit = defineEmits(['select-device-group', 'select-action', 'edit-params', 'edit-minutes_before']);
 
-const devices = ref(null);
+const deviceGroups = ref(null);
 const possibleActions = ref(["state", "brightness", "gradual_brightness"]);
-const selectedDevice = ref(null);
+const selectedDeviceGroupId = ref(null);
 const selectedAction = ref(null);
 
 
-if (props.device){
-  selectedDevice.value = props.device;
+if (props.device_group_id){
+  selectedDeviceGroupId.value = props.device_group_id;
 }
 
 if (props.action){
@@ -35,20 +35,20 @@ if (props.minutes_before){
   minutes_before.value = props.minutes_before;
 }
 
-async function getDevices(){
-  devices.value = await GET("/api/devices");
-  let configuredDeviceNames =  Object.keys(devices.value)
+async function getDeviceGroups(){
+  deviceGroups.value = await GET("/api/device_groups");
+  let configuredDeviceNames =  Object.keys(deviceGroups.value)
 
-  if (selectedDevice.value == null && configuredDeviceNames.length > 0){
-    selectedDevice.value = configuredDeviceNames[0];
+  if (selectedDeviceGroupId.value == null && configuredDeviceNames.length > 0){
+    selectedDeviceGroupId.value = configuredDeviceNames[0];
   }  
 }
 
-getDevices();
+getDeviceGroups();
 
 
 function emitDefaults(){
-  emit('select-device', selectedDevice);
+  emit('select-device-group', selectedDeviceGroupId);
   emit('select-action', selectedAction);
   emit('edit-params', params);
   emit('edit-minutes_before', minutes_before);
@@ -85,9 +85,9 @@ watch(selectedAction, (newAction) => {
 
 <template>
   <div>
-    <div class="button_description">Device:</div>
-    <select class="deviceSelection" v-model="selectedDevice" @change="$emit('select-device', selectedDevice)">
-      <option v-for="deviceData, key in devices" :key="key">{{key}}</option>
+    <div class="button_description">Device Group:</div>
+    <select v-model="selectedDeviceGroupId" @change="$emit('select-device-group', selectedDeviceGroupId)">
+      <option v-for="deviceGroup, deviceGroupId in deviceGroups" :key="deviceGroupId" :value="deviceGroupId">{{deviceGroup.name}}</option>
     </select>
   </div>
   <div>

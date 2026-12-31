@@ -10,7 +10,7 @@ const props = defineProps(["id"]);
 
 const data = ref({
     name: "",
-    device: null,
+    device_group_id: null,
     action: null,
     params: {},
     date: {weekdays: null, time:"07:00"},
@@ -74,11 +74,11 @@ function close() {
       <div class="button_description">Name:</div> <input v-model="data.name" type="text"/>
     </div>
     <DeviceControl
-    :device="data.device"
+    :device_group_id="data.device_group_id"
     :action="data.action"
     :params="data.params"
     :minutes_before="data.minutes_before"
-    @select-device="(device) => data.device = device" 
+    @select-device-group="(device_group_id) => data.device_group_id = device_group_id" 
     @select-action="(action) => data.action = action"  
     @edit-params="(params) => data.params = params"
     @edit-minutes_before="(minutes_before) => data.minutes_before = minutes_before"

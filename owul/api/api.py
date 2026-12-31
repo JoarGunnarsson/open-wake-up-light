@@ -7,7 +7,7 @@ from flask_restx import Api, Namespace, Resource, fields
 
 import datetime
 import time
-
+import uuid
 
 app = Flask(__name__)
 
@@ -21,98 +21,104 @@ def ensure_hw_device_exists(device_address):
         abort(400, f"Requested device '{device_address}' does not seem to be paired")
 
 
-def ensure_sw_device_exists(device_name):
-    existing_devices = get_devices()
-    if device_name not in existing_devices:
-        abort(400, f"Requested device '{device_name}' does not seem to be configured")
+def ensure_device_group_exists(device_group_id):
+    existing_device_groups = get_device_groups()
+    if device_group_id not in existing_device_groups:
+        abort(400, f"Requested Device Group '{device_group_id}' does not seem to be configured")
 
-    for device_address in existing_devices[device_name]["ieee_addresses"]:
+    for device_address in existing_device_groups[device_group_id]["ieee_addresses"]:
         ensure_hw_device_exists(device_address)
 
 
 @app.route("/time", methods=["GET"])
 def get_time():
     return {"time": str(alarm.current_time())}
-
-
-def get_available_device_addresses():
-    return mqtt_client.get_device_addresses()
     
 
-@app.route("/devices", methods=["GET"])
-def get_devices():
-    return database.get_devices()
+@app.route("/device_groups", methods=["GET"])
+def get_device_groups():
+    return database.get_device_groups()
 
 
 @app.route("/available_device_addresses", methods=["GET"])
-def get_unassigned_devices():
-    return  get_available_device_addresses()
+def get_available_addresses():
+    return mqtt_client.get_device_addresses()
 
 
-@app.route("/devices/<device_name>", methods=["GET"])
-def get_device(device_name):
-    ensure_sw_device_exists(device_name)
+@app.route("/device_groups/<device_group_id>", methods=["GET"])
+def get_device(device_group_id):
+    ensure_device_group_exists(device_group_id)
 
-    devices = database.get("devices", {})
-
-
-    return devices[device_name]
+    device_groups = database.get_device_groups()
 
 
-def update_device_common(data, devices, device_name):
+    return device_groups[device_group_id]
+
+
+def update_device_group_common(data, device_groups, device_group_id):
+    new_name = data["name"]
+    for device_group in device_groups.values():
+        if device_group["name"] == new_name:
+            abort(400, f"A Device Group with the name '{new_name}' already exists")
+
     device_addresses = data["ieee_addresses"]
     for address in device_addresses:
         ensure_hw_device_exists(address)
 
-    device_type = data.get("device_type")
+    if device_group_id not in device_groups:
+        device_groups[device_group_id] = {}
 
-    devices[device_name]["ieee_addresses"] = device_addresses
-    devices[device_name]["type"] = device_type
-    database.update("devices", devices)
-
-    return {}
-
-
-@app.route("/devices/<device_name>", methods=["PUT"])
-def update_device(device_name):
-    devices = database.get("devices", {})
-    if device_name not in devices:
-        abort(400, f"Device '{device_name}' does not exist")
-
-    data = request.get_json()
-    update_device_common(data, devices, device_name)
+    device_groups[device_group_id]["name"] = data["name"]
+    device_groups[device_group_id]["ieee_addresses"] = device_addresses
+    device_groups[device_group_id]["type"] = data["type"]
+    database.update("device_groups", device_groups)
 
     return {}
 
 
-@app.route("/devices/create", methods=["POST"])
-def create_device():
-    data = request.get_json()
-    device_name = data["device_name"]
+@app.route("/device_groups/<device_group_id>", methods=["PUT"])
+def update_device_group(device_group_id):
+    device_groups = database.get_device_groups()
+    if device_group_id not in device_groups:
+        abort(400, f"No Device Group is associated with unique identifier '{device_group_id}'")
 
-    devices = database.get("devices", {})
-    if device_name in devices:
-        abort(400, f"Device '{device_name}' already exists")
+    data = request.get_json()
+    update_device_group_common(data, device_groups, device_group_id)
+
+    return {}
+
+
+@app.route("/device_groups/create", methods=["POST"])
+def create_device_group():
+    data = request.get_json()
+    device_group_name = data["name"]
+
+    device_groups = database.get_device_groups()
+    if device_group_name in device_groups:
+        abort(400, f"Device Group '{device_group_name}' already exists")
     
-    devices[device_name] = {}
-        
-    update_device_common(data, devices, device_name)
+
+    device_group_id = str(uuid.uuid4())
+    update_device_group_common(data, device_groups, device_group_id)
 
     return {}
 
 
-@app.route("/devices/<device_name>", methods=["DELETE"])
-def delete_device(device_name):
+@app.route("/device_groups/<device_group_id>", methods=["DELETE"])
+def delete_device(device_group_id):
     alarms = database.get("alarms")
     for alarm in alarms.values():
-        if device_name == alarm["device"]:
-            abort(400, "Cannot delete a device that is used by one or more alarms")
+        if device_group_id == alarm["device_group_id"]:
+            abort(400, "Cannot delete a Device Group that is used by one or more alarms")
 
-    ensure_sw_device_exists(device_name)
+    device_groups = database.get_device_groups()
+    if device_group_id not in device_groups:
+        abort(400, f"Cannot delete a non-existent Device Group {device_group_id} {device_groups.keys()}")
 
-    devices = database.get("devices", {})
-    del devices[device_name]
-    database.update("devices", devices)
+    ensure_device_group_exists(device_group_id)
+
+    del device_groups[device_group_id]
+    database.update("device_groups", device_groups)
     
     return {}
 
@@ -140,13 +146,13 @@ device_control_model = api.model(
     }, strict=True
 )
 
-@api.route("/control/<device_name>")
+@api.route("/control/<device_group_id>")
 class ControlDevice(Resource):
     @api.expect(device_control_model, validate=True)
-    def put(self, device_name):
+    def put(self, device_group_id):
 
-        ensure_sw_device_exists(device_name)
-        device_addresses = database.get("devices")[device_name]["ieee_addresses"]
+        ensure_device_group_exists(device_group_id)
+        device_addresses = database.get_device_groups()[device_group_id]["ieee_addresses"]
 
         data = request.get_json()
         action = data["action"]
@@ -231,7 +237,7 @@ new_alarm_model = api.model(
     'AlarmCreation', 
     {
         'name': fields.String(required = True),
-        'device': fields.String(required = True),
+        'device_group_id': fields.String(required = True),
         'action': action_field,
         'params': fields.Nested(action_params_model, required=True),
         'is_active': fields.Boolean(required=True),
@@ -244,7 +250,7 @@ complete_alarm_model = api.model(
     'Alarm', 
     {
         'name': fields.String(required = True),
-        'device': fields.String(required = True),
+        'device_group_id': fields.String(required = True),
         'action': fields.String(required = True),
         'params': fields.Nested(action_params_model, required=True),
         'is_active': fields.Boolean(required=True),
@@ -259,7 +265,6 @@ complete_alarm_model = api.model(
 class AlarmEdit(Resource):
     @api.expect(complete_alarm_model, validate=True)
     def put(self, alarm_id):
-        # TODO: Perhaps always set it to active when updating it?
         alarms = database.get("alarms")
         if alarm_id not in alarms:
             abort(400, "Cannot set the alarm state of a non-existent alarm")
@@ -281,7 +286,7 @@ class AlarmCreation(Resource):
     @api.expect(new_alarm_model, validate=True)
     def post(self):
         data = request.get_json()
-        ensure_sw_device_exists(data["device"])
+        ensure_device_group_exists(data["device_group_id"])
 
         existing_alarms = database.get("alarms")
         new_alarm = alarm.create_alarm(data)

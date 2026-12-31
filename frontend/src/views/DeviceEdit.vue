@@ -4,92 +4,94 @@ import { GET, PUT, POST } from "../request.js"
 import { useRouter} from 'vue-router';
 
 const router = useRouter();
-const props = defineProps(["name"]);
+const props = defineProps(["device_group_id"]);
 
-const deviceName = ref("");
+const validTypes = ref(["light"]);
+const deviceGroupId = ref("");
 
-const editMode = props.name != null;
+const editMode = props.device_group_id != null;
 if (editMode){
-  deviceName.value = props.name;
+  deviceGroupId.value = props.device_group_id;
 }
 
-const unassignedDevices = ref([]);
+const unassignedDeviceGroups = ref([]);
 
 const data = ref({
+    name: null,
     ieee_addresses: [],
-    type: null,
+    type: validTypes.value[0],
 });
 
-
-async function getUnassignedDevices(){
+async function getUnassignedDeviceGroups(){
   const result = await GET("/api/available_device_addresses");
-  result.forEach((element) => { if (!data.value.ieee_addresses.includes(element)){unassignedDevices.value.push(element)}});
+  result.forEach((element) => { if (!data.value.ieee_addresses.includes(element)){unassignedDeviceGroups.value.push(element)}});
 }
 
-async function fillDeviceData(){
-  if (deviceName.value == null){
+async function fillDeviceGroupData(){
+  if (deviceGroupId.value == null){
     return;
   }
-  const result = await GET("/api/devices/" + deviceName.value);
+
+  const result = await GET("/api/device_groups/" + deviceGroupId.value);
+  data.value.name = result.name;
   data.value.ieee_addresses = result.ieee_addresses;
   data.value.type = result.type;
 }
 
-function sortUnassignedDevices(){
-  unassignedDevices.value.sort();
+function sortUnassignedDeviceGroups(){
+  unassignedDeviceGroups.value.sort();
 }
 
-function addDevice(){
-  if (unassignedDevices.value.length == 0){
+function addDeviceGroup(){
+  if (unassignedDeviceGroups.value.length == 0){
     return;
   }
   
-  data.value.ieee_addresses.push(unassignedDevices.value[0]);
-  unassignedDevices.value.splice(0, 1);
+  data.value.ieee_addresses.push(unassignedDeviceGroups.value[0]);
+  unassignedDeviceGroups.value.splice(0, 1);
 }
 
-function changeDevice(oldDevice, newDevice){
-  const oldDeviceIndex = data.value.ieee_addresses.indexOf(oldDevice);
-  const newDeviceIndex = unassignedDevices.value.indexOf(newDevice);
+function changeDeviceGroup(oldDeviceAddress, newDeviceAddress){
+  const oldDeviceIndex = data.value.ieee_addresses.indexOf(oldDeviceAddress);
+  const newDeviceIndex = unassignedDeviceGroups.value.indexOf(newDeviceAddress);
 
   if (oldDeviceIndex == -1 || newDeviceIndex == -1){
     return;
   }
 
-  data.value.ieee_addresses.splice(oldDeviceIndex, 1, newDevice);
-  unassignedDevices.value.splice(newDeviceIndex, 1, oldDevice);
-  sortUnassignedDevices();
+  data.value.ieee_addresses.splice(oldDeviceIndex, 1, newDeviceAddress);
+  unassignedDeviceGroups.value.splice(newDeviceIndex, 1, oldDeviceAddress);
+  sortUnassignedDeviceGroups();
 }
 
-function removeDevice(index){
+function removeDeviceGroup(index){
   if (data.value.ieee_addresses.length == 0){
     return;
   }
 
-  unassignedDevices.value.push(data.value.ieee_addresses[index]);
+  unassignedDeviceGroups.value.push(data.value.ieee_addresses[index]);
   data.value.ieee_addresses.splice(index, 1);
-  sortUnassignedDevices();
+  sortUnassignedDeviceGroups();
 }
 
-async function updateDevice(){
-  if (deviceName.value == ""){
+async function createDeviceGroup(){
+  if (!data.value.name){
     return;
   }
-
-  let url = "/api/devices/" + deviceName.value;
   
-  await PUT(url, data.value);
+  let url = "/api/device_groups/create";
+  await POST(url, data.value);
   close();
 }
 
-async function createDevice(){
-  if (deviceName.value == ""){
+async function updateDeviceGroup(){
+  if (deviceGroupId.value == ""){
     return;
   }
 
-  let url = "/api/devices/create";
-  data.value.device_name = deviceName.value;
-  await POST(url, data.value);
+  let url = "/api/device_groups/" + deviceGroupId.value;
+  
+  await PUT(url, data.value);
   close();
 }
 
@@ -105,13 +107,13 @@ async function populate(){
   }
   
   if (editMode){
-    await fillDeviceData();
+    await fillDeviceGroupData();
   }
   
-  await getUnassignedDevices();
+  await getUnassignedDeviceGroups();
 
-  if (!editMode && unassignedDevices.value.length > 0){
-    addDevice();
+  if (!editMode && unassignedDeviceGroups.value.length > 0){
+    addDeviceGroup();
   }
   loading.value = false;  
 }
@@ -122,33 +124,36 @@ populate();
 
 <template>
   <div v-if="!loading" class="alarm-edit">
-    <h1 v-if="editMode">Edit device:</h1>
-    <h1 v-else>Add a device:</h1>
-
+    <h1 v-if="editMode">Edit Device Group:</h1>
+    <h1 v-else>Add a Device Group:</h1>
     <div>
       <div class="vertical-container-element">
         <div class="button_description">Name:</div> 
-        <input v-if="!editMode" v-model="deviceName" type="text"/>
-        <div v-else> {{ deviceName }}</div>
+        <input v-model="data.name" type="text"/>
       </div>
       
       <div class="horizontal-container vertical-container-element">
         <div class="button_description">IEEE Address(es):</div> 
 
-        <div v-for="value, index in data.ieee_addresses.sort()" class="small-border-container horizontal-container-element">
-          <select @change="changeDevice(value, $event.target.value)" :value="data.ieee_addresses[index]">
-            <option v-for="deviceAddress in [...unassignedDevices, value]" :key="deviceAddress"> {{ deviceAddress }}</option>
+        <div v-for="chosenAddress, index in data.ieee_addresses.sort()" class="small-border-container horizontal-container-element">
+          <select @change="changeDeviceGroup(chosenAddress, $event.target.value)" :value="data.ieee_addresses[index]">
+            <option v-for="deviceAddress in [...unassignedDeviceGroups, chosenAddress]" :key="deviceAddress"> {{ deviceAddress }}</option>
           </select>
-          <button v-if="data.ieee_addresses.length > 1" @click="removeDevice(index)">x</button>
+          <button v-if="data.ieee_addresses.length > 1" @click="removeDeviceGroup(index)">x</button>
         </div>
       </div>
       <div>
-        <button @click="addDevice()" class="vertical-container-element">+</button>
+        <button @click="addDeviceGroup()" class="vertical-container-element">+</button>
+      </div>
+      <div>
+        <select v-model="data.type" class="vertical-container-element">
+          <option v-for="type in validTypes"> {{ type }}</option>
+        </select>
       </div>
     </div>
 
-    <button v-if="editMode" @click="updateDevice()">Save</button>
-    <button v-else @click="createDevice()">Save</button>
+    <button v-if="editMode" @click="updateDeviceGroup()">Save</button>
+    <button v-else @click="createDeviceGroup()">Save</button>
     <button @click="close()">Cancel</button>
   </div>
 

@@ -35,8 +35,8 @@ def run_alarms():
 
 
 def main():
-    devices = mqtt_client.get_device_addresses()
-    print(f"Found the following paired devices: {devices}", flush=True)
+    device_addresses = mqtt_client.get_device_addresses()
+    print(f"Found the following paired devices: {device_addresses}", flush=True)
 
     alarm_thread = threading.Thread(target=run_alarms, daemon=True)
     alarm_thread.start()

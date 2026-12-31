@@ -24,10 +24,10 @@ const router = createRouter({
       path: '/devices/add',
       name: 'devicesAdd',
       component: DeviceEdit,
-      props: {"name": null},
+      props: {"device_group_id": null},
     },
     { 
-      path: '/devices/edit/:name',
+      path: '/devices/edit/:device_group_id',
       name: 'devicesEdit',
       component: DeviceEdit,
       props: true,

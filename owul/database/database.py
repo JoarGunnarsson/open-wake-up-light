@@ -30,8 +30,8 @@ class JSONDatabase:
     def get(self, key: str, default=None):
         return self.db.get(key, default)
 
-    def get_devices(self):
-        return self.get("devices", {})
+    def get_device_groups(self):
+        return self.get("device_groups", {})
     
 
 PROJECT_DIR = pathlib.Path(__file__).parent
