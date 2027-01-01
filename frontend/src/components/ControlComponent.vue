@@ -11,6 +11,7 @@ const deviceGroups = ref(null);
 const possibleActions = ref(["state", "brightness", "gradual_brightness"]);
 const selectedDeviceGroupId = ref(null);
 const selectedAction = ref(null);
+const configuredDeviceIds = ref([]);
 
 
 if (props.device_group_id){
@@ -37,11 +38,21 @@ if (props.minutes_before){
 
 async function getDeviceGroups(){
   deviceGroups.value = await GET("/api/device_groups");
-  let configuredDeviceNames =  Object.keys(deviceGroups.value)
-
-  if (selectedDeviceGroupId.value == null && configuredDeviceNames.length > 0){
-    selectedDeviceGroupId.value = configuredDeviceNames[0];
-  }  
+  configuredDeviceIds.value =  Object.keys(deviceGroups.value);
+  configuredDeviceIds.value.sort(
+    (a, b) => {
+      if (deviceGroups.value[a].name > deviceGroups.value[b].name){
+        return 1;
+      }
+      else if (deviceGroups.value[a].name < deviceGroups.value[b].name){
+        return -1;
+      }
+      return 0;
+    }
+  )
+  if (selectedDeviceGroupId.value == null && configuredDeviceIds.value.length > 0){
+    selectedDeviceGroupId.value = configuredDeviceIds.value[0];
+  }
 }
 
 getDeviceGroups();
@@ -87,7 +98,7 @@ watch(selectedAction, (newAction) => {
   <div>
     <div class="button_description">Device Group:</div>
     <select v-model="selectedDeviceGroupId" @change="$emit('select-device-group', selectedDeviceGroupId)">
-      <option v-for="deviceGroup, deviceGroupId in deviceGroups" :key="deviceGroupId" :value="deviceGroupId">{{deviceGroup.name}}</option>
+      <option v-for="deviceGroupId in configuredDeviceIds" :key="deviceGroupId" :value="deviceGroupId">{{deviceGroups[deviceGroupId].name}}</option>
     </select>
   </div>
   <div>
