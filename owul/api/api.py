@@ -57,8 +57,8 @@ def get_device(device_group_id):
 
 def update_device_group_common(data, device_groups, device_group_id):
     new_name = data["name"]
-    for device_group in device_groups.values():
-        if device_group["name"] == new_name:
+    for group_id, group in device_groups.items():
+        if group_id != device_group_id and group["name"] == new_name:
             abort(400, f"A Device Group with the name '{new_name}' already exists")
 
     device_addresses = data["ieee_addresses"]

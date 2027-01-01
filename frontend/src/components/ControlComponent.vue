@@ -3,6 +3,7 @@
 <script setup>
 import { ref, watch } from 'vue'
 import { GET } from "../request.js"
+import { getSortedDeviceGroupIds } from "@/utils.js";
 
 const props = defineProps(["device_group_id", "action", "params", "minutes_before"]);
 const emit = defineEmits(['select-device-group', 'select-action', 'edit-params', 'edit-minutes_before']);
@@ -38,18 +39,8 @@ if (props.minutes_before){
 
 async function getDeviceGroups(){
   deviceGroups.value = await GET("/api/device_groups");
-  configuredDeviceIds.value =  Object.keys(deviceGroups.value);
-  configuredDeviceIds.value.sort(
-    (a, b) => {
-      if (deviceGroups.value[a].name > deviceGroups.value[b].name){
-        return 1;
-      }
-      else if (deviceGroups.value[a].name < deviceGroups.value[b].name){
-        return -1;
-      }
-      return 0;
-    }
-  )
+  configuredDeviceIds.value = getSortedDeviceGroupIds(deviceGroups.value);
+  
   if (selectedDeviceGroupId.value == null && configuredDeviceIds.value.length > 0){
     selectedDeviceGroupId.value = configuredDeviceIds.value[0];
   }

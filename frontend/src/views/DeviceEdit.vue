@@ -99,8 +99,8 @@ function close() {
   router.back();
 }
 
-function createSortedDeviceGroupChoices(){
-  return [...unassignedDeviceGroups, chosenAddress].sort();
+function createSortedDeviceGroupChoices(chosenAddress){
+  return [...unassignedDeviceGroups.value, chosenAddress].sort();
 }
 
 const loading = ref(true);
@@ -141,7 +141,7 @@ populate();
 
         <div v-for="chosenAddress, index in data.ieee_addresses.sort()" class="small-border-container horizontal-container-element">
           <select @change="changeDeviceGroup(chosenAddress, $event.target.value)" :value="data.ieee_addresses[index]">
-            <option v-for="deviceAddress in createSortedDeviceGroupChoices()" :key="deviceAddress"> {{ deviceAddress }}</option>
+            <option v-for="deviceAddress in createSortedDeviceGroupChoices(chosenAddress)" :key="deviceAddress"> {{ deviceAddress }}</option>
           </select>
           <button v-if="data.ieee_addresses.length > 1" @click="removeDeviceGroup(index)">x</button>
         </div>
